@@ -1,0 +1,11 @@
+diff --git a/pdns/dnsdistdist/meson/plugins/meson.build b/pdns/dnsdistdist/meson/plugins/meson.build
+index 59506030f..e9dfdcf42 100644
+--- a/pdns/dnsdistdist/meson/plugins/meson.build
++++ b/pdns/dnsdistdist/meson/plugins/meson.build
+@@ -1,5 +1,5 @@
+ if target_machine.system() != 'darwin'
+-  add_project_link_arguments('-Wl,--export-dynamic-symbol=*registerNewPlugin*', language: ['c', 'cpp'])
++  add_project_link_arguments('-Wl,--export-dynamic', language: ['c', 'cpp'])
+ else
+   add_project_link_arguments('-rdynamic', language: ['c', 'cpp'])
+ endif

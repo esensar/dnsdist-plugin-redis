@@ -17,6 +17,8 @@ plugin_sources = files(
   'redis.cc',
   'redis-kvs.cc',
   'redis-plugin.cc',
+  'dnsdist-lua-bindings-cache.cc',
+  'dnsdist-lua-bindings-redis.cc',
 )
 
 plugin_extras = files(

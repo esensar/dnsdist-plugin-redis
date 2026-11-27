@@ -1,0 +1,11 @@
+diff --git a/pdns/dnsdistdist/plugins/meson.build b/pdns/dnsdistdist/plugins/meson.build
+index 66e92a70a..f72753a52 100644
+--- a/pdns/dnsdistdist/plugins/meson.build
++++ b/pdns/dnsdistdist/plugins/meson.build
+@@ -1,5 +1,6 @@
+ all_plugins = [
+   'demo',
++  'redis',
+ ]
+ 
+ foreach plugin_name: all_plugins
