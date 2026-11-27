@@ -14,19 +14,11 @@
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see <https://www.gnu.org/licenses/>.
  */
-#ifdef HAVE_CONFIG_H
-#include "config.h"
-#endif
 
-#ifdef HAVE_REDIS
-#include "gettime.hh"
-#include "threadname.hh"
-#include <condition_variable>
 #include <memory>
 #include <stdexcept>
 
 #include "redis.hh"
-#include "dolog.hh"
 #include <hiredis/hiredis.h>
 
 #include <sys/types.h>
@@ -81,7 +73,7 @@ redisReply* RedisClient::executeCommand(const char* format, ...) const
   auto connection = d_connection.getConnection();
   auto result = static_cast<redisReply*>(redisvCommand(connection->get(), format, ap));
   if (connection->get()->err != 0) {
-    vinfolog("Redis connection error %s", connection->get()->errstr);
+    /* vinfolog("Redis connection error %s", connection->get()->errstr); */
   }
   va_end(ap);
   return result;
@@ -98,7 +90,7 @@ redisReply* RedisClient::executeCommandArgv(std::vector<std::string> args) const
   auto connection = d_connection.getConnection();
   auto result = static_cast<redisReply*>(redisCommandArgv(connection->get(), args.size(), argv.data(), argvlen.data()));
   if (connection->get()->err != 0) {
-    vinfolog("Redis connection error %s", connection->get()->errstr);
+    /* vinfolog("Redis connection error %s", connection->get()->errstr); */
   }
   return result;
 };
@@ -113,7 +105,7 @@ bool RedisKVClient::getValue(const std::string& key, std::string& value)
     return true;
   }
 
-  vinfolog("Error while looking up key '%s' from Redis: %s", key, reply->getError());
+  /* vinfolog("Error while looking up key '%s' from Redis: %s", key, reply->getError()); */
   d_stats->d_errors += 1;
   return false;
 }
@@ -126,7 +118,7 @@ bool RedisKVClient::keyExists(const std::string& key)
     return reply->getValue();
   }
 
-  vinfolog("Error while looking up key '%s' from Redis: %s", key, reply->getError());
+  /* vinfolog("Error while looking up key '%s' from Redis: %s", key, reply->getError()); */
   d_stats->d_errors += 1;
   return false;
 }
@@ -162,10 +154,10 @@ RedisClient::RedisConnection::RedisConnection(const std::string& url)
   // error occurred.
   if (context == nullptr || context->err) {
     if (context != nullptr) {
-      warnlog("Error connecting to redis: %s", context->errstr);
+      /* warnlog("Error connecting to redis: %s", context->errstr); */
     }
     else {
-      warnlog("Can't allocate redis context");
+      /* warnlog("Can't allocate redis context"); */
     }
   }
 
@@ -187,11 +179,11 @@ bool RedisClient::RedisConnection::reconnect()
   // error occurred.
   if (context == nullptr || context->err) {
     if (context != nullptr) {
-      warnlog("Error connecting to redis: %s", context->errstr);
+      /* warnlog("Error connecting to redis: %s", context->errstr); */
       return false;
     }
     else {
-      warnlog("Can't allocate redis context");
+      /* warnlog("Can't allocate redis context"); */
       return false;
     }
   }
@@ -199,4 +191,3 @@ bool RedisClient::RedisConnection::reconnect()
   *(d_context.lock()) = std::move(context);
   return true;
 }
-#endif

@@ -16,8 +16,6 @@
  */
 #pragma once
 
-#ifdef HAVE_REDIS
-
 #include "dnsdist-kvs.hh"
 #include "redis.hh"
 
@@ -34,4 +32,3 @@ private:
   std::unique_ptr<RedisKVClientInterface> d_redis{nullptr};
   std::shared_ptr<RedisStats> d_stats;
 };
-#endif // HAVE_REDIS
