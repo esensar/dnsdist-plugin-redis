@@ -22,50 +22,7 @@
 #include "dnsdist-plugins.hh"
 #include "redis.hh"
 #include "redis-kvs.hh"
-
-/**
- * getOptionalValue(vars, key, value)
- *
- * Attempts to extract value for key in vars.
- * Erases the key from vars.
- *
- * returns: -1 if type wasn't compatible, 0 if not found or number of element(s) found
- */
-template <class G, class T, class V>
-static inline int getOptionalValue(std::optional<V>& vars, const std::string& key, T& value, bool warnOnWrongType = true)
-{
-  /* nothing found, nothing to return */
-  if (!vars) {
-    return 0;
-  }
-
-  if (vars->count(key)) {
-    try {
-      value = boost::get<G>((*vars)[key]);
-    }
-    catch (const boost::bad_get& e) {
-      /* key is there but isn't compatible */
-      if (warnOnWrongType) {
-        std::cerr << "Invalid type for key '" << key << "' - ignored" << std::endl;
-        vars->erase(key);
-      }
-      return -1;
-    }
-  }
-  return vars->erase(key);
-}
-
-template <class V>
-static inline void checkAllParametersConsumed(const std::string& func, const std::optional<V>& vars)
-{
-  /* no vars */
-  if (!vars) {
-    return;
-  }
-  for (const auto& [key, value] : *vars) {
-    std::cerr << func << ": Unknown key '" << key << "' given - ignored" << std::endl;
-  }
-}
+#include "redis-plugin-lua-bindings.hh"
 
 static std::optional<dnsdist::plugins::Error> configurationDone()
 {
@@ -86,7 +43,7 @@ static void unloading()
 static void addLuaBindings([[maybe_unused]] LuaContext& luaCtx, [[maybe_unused]] bool client)
 {
   setupLuaBindingsCache(luaCtx);
-  setupLuaBindingsRedis(luaCtx);
+  setupLuaBindingsRedis(luaCtx, client);
 }
 
 struct RedisPlugin

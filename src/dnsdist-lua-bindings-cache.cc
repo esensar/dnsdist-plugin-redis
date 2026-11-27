@@ -14,6 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see <https://www.gnu.org/licenses/>.
  */
+#include "redis-plugin-lua-bindings.hh"
 #include "dnsdist-lua-types.hh"
 #include "generic-cache.hh"
 #include <memory>
@@ -23,7 +24,7 @@ using cache_t = GenericCacheInterface<std::string, std::optional<LuaAny>>;
 
 void setupLuaBindingsCache(LuaContext& luaCtx)
 {
-  luaCtx.writeFunction("newObjectCache", [](const std::string& name, std::optional<LuaAssociativeTable<boost::variant<bool, std::string>>> vars) {
+  luaCtx.writeFunction("newObjectCache", []([[maybe_unused]] const std::string& name, std::optional<LuaAssociativeTable<boost::variant<bool, std::string>>> vars) {
     unsigned int shardCount{1};
     unsigned int ttl{100};
     unsigned int maxEntries{100};
@@ -39,12 +40,13 @@ void setupLuaBindingsCache(LuaContext& luaCtx)
 
     auto cache = std::shared_ptr<cache_t>(new GenericCache<std::string, std::optional<LuaAny>>({.d_ttlEnabled = ttlEnabled, .d_ttl = ttl, .d_lruEnabled = lruEnabled, .d_shardCount = shardCount, .d_maxEntries = maxEntries, .d_lruDeleteUpTo = lruDeleteUpTo}));
 
-    dnsdist::configuration::updateRuntimeConfiguration([name, &cache](dnsdist::configuration::RuntimeConfiguration& config) {
-      if (config.d_caches.count(name) > 0) {
-        throw std::runtime_error("Duplicate cache name: " + name);
-      }
-      config.d_caches.emplace(name, cache);
-    });
+    /* dnsdist::configuration::updateRuntimeConfiguration([name, &cache](dnsdist::configuration::RuntimeConfiguration& config) { */
+    /* /1*   // TODO: Handle stats in a plugin *1/ */
+    /*   if (config.d_caches.count(name) > 0) { */
+    /*     throw std::runtime_error("Duplicate cache name: " + name); */
+    /*   } */
+    /*   config.d_caches.emplace(name, cache); */
+    /* }); */
     return cache;
   });
 

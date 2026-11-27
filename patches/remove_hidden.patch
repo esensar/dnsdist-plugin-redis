@@ -1,0 +1,12 @@
+diff --git a/pdns/dnsdistdist/meson/compiler-setup/meson.build b/pdns/dnsdistdist/meson/compiler-setup/meson.build
+index 4660ac89c1..6f4479f165 100644
+--- a/pdns/dnsdistdist/meson/compiler-setup/meson.build
++++ b/pdns/dnsdistdist/meson/compiler-setup/meson.build
+@@ -9,7 +9,7 @@ add_project_arguments(
+   '-Wmissing-declarations',
+   '-Wredundant-decls',
+   '-Wno-ignored-attributes',
+-  '-fvisibility=hidden',
++  # '-fvisibility=hidden',
+   language: ['c', 'cpp'],
+ )

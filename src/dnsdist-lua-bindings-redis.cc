@@ -14,10 +14,11 @@
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see <https://www.gnu.org/licenses/>.
  */
+#include "redis-plugin-lua-bindings.hh"
 #include "dnsdist-lua-types.hh"
 #include "redis-kvs.hh"
 
-void setupLuaBindingsRedis(LuaContext& luaCtx)
+void setupLuaBindingsRedis(LuaContext& luaCtx, bool client)
 {
   luaCtx.writeFunction("newRedisClient", [client](const std::string& url) {
     if (client) {
