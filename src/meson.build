@@ -13,6 +13,8 @@ if dep_redis.found()
   summary('Redis version', dep_redis.version(), bool_yn: true, section: 'Key-Value')
 endif
 
+subdir('rust')
+
 plugin_sources = files(
   'redis.cc',
   'redis-kvs.cc',
@@ -24,4 +26,4 @@ plugin_sources = files(
 plugin_extras = files(
 )
 
-plugin_deps = [dep_pdns, dep_probds, dep_lua, dep_redis, dep_yahttp, dep_protozero]
+plugin_deps = [dep_pdns, dep_probds, dep_lua, dep_redis, dep_yahttp, dep_protozero, dep_cuckoo_clock_rust_lib]

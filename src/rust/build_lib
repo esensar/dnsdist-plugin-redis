@@ -1,0 +1,30 @@
+#!/bin/sh -e
+
+# Mostly taken from dnsdist rust library build code
+# https://github.com/PowerDNS/pdns/blob/53fa351f3cd6bcbeb14579d7974d82207c40b7d6/pdns/dnsdistdist/dnsdist-rust-lib/rust/build_dnsdist_rust_library
+
+export CARGO="${CARGO:-$_defaultCARGO}"
+
+mytarget=${CARGO_TARGET_DIR-target}
+
+CARGO_PROFILE="release"
+if [ -n "${CARGO_USE_DEV}" ]; then
+    CARGO_PROFILE="dev"
+    if [ -n "${CARGO_USE_CLIPPY}" ]; then
+        $CARGO clippy --manifest-path $srcdir/Cargo.toml
+    fi
+fi
+
+$CARGO build --profile ${CARGO_PROFILE} ${CARGO_CONFIG} $RUST_TARGET --target-dir=$builddir/target --manifest-path $srcdir/Cargo.toml --locked
+
+if [ -n "${CARGO_USE_DEV}" ]; then
+    cp -p $mytarget/$RUSTC_TARGET_ARCH/debug/libcuckoo_clock_rust.a $builddir/plugins/redis/rust/libcuckoo_clock_rust.a
+else
+    cp -p $mytarget/$RUSTC_TARGET_ARCH/release/libcuckoo_clock_rust.a $builddir/plugins/redis/rust/libcuckoo_clock_rust.a
+fi
+
+cp -p $mytarget/$RUSTC_TARGET_ARCH/cxxbridge/cuckoo-clock-rust/src/lib.rs.h $srcdir/lib.rs.h
+cp -p $mytarget/$RUSTC_TARGET_ARCH/cxxbridge/cuckoo-clock-rust/src/lib.rs.h $builddir/plugins/redis/rust/lib.rs.h
+cp -p $mytarget/$RUSTC_TARGET_ARCH/cxxbridge/rust/cxx.h $srcdir/cxx.h
+cp -p $mytarget/$RUSTC_TARGET_ARCH/cxxbridge/rust/cxx.h $builddir/plugins/redis/rust/cxx.h
+

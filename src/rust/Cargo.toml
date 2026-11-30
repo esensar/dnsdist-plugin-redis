@@ -1,0 +1,18 @@
+[package]
+name = "cuckoo-clock-rust"
+edition = "2021"
+description = "Cuckoo clock library with C++ bindings"
+license = "GPL-2.0-only"
+# Not very important, we statically link this with the plugin
+version = "0.1.0"
+
+[lib]
+name = "cuckoo_clock_rust"
+crate-type = ["staticlib"]
+
+[dependencies]
+cxx = "1.0"
+cuckoo-clock = "0.2.7"
+
+[build-dependencies]
+cxx-build = "1.0"

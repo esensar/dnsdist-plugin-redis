@@ -17,6 +17,7 @@
 #include "redis-plugin-lua-bindings.hh"
 #include "dnsdist-lua-types.hh"
 #include "generic-cache.hh"
+#include "cuckoo-filter.hh"
 #include <memory>
 #include <stdexcept>
 
@@ -62,6 +63,40 @@ void setupLuaBindingsCache(LuaContext& luaCtx)
 
     /* dnsdist::configuration::updateRuntimeConfiguration([name, &filter](dnsdist::configuration::RuntimeConfiguration& config) { */
     /* /1* /2*   // TODO: Handle stats in a plugin *2/ *1/ */
+    /*   if (config.d_caches.count(name) > 0) { */
+    /*     throw std::runtime_error("Duplicate cache name: " + name); */
+    /*   } */
+    /*   config.d_caches.emplace(name, filter); */
+    /* }); */
+    return filter;
+  });
+
+  luaCtx.writeFunction("newCuckooFilter", [](const std::string& name, std::optional<LuaAssociativeTable<boost::variant<bool, std::string>>> vars) {
+    unsigned int maxEntries{100000};
+    unsigned int maxKicks{500};
+    unsigned int bucketSize{4};
+    unsigned int fingerprintBits{8};
+    unsigned int ttlBits{8};
+    unsigned int ttlResolution{1};
+    unsigned int lruBits{8};
+    bool lruEnabled{false};
+    bool ttlEnabled{false};
+    unsigned int ttl{100};
+    getOptionalIntegerValue<unsigned int>("newCuckooFilter", vars, "maxEntries", maxEntries);
+    getOptionalIntegerValue<unsigned int>("newCuckooFilter", vars, "maxKicks", maxKicks);
+    getOptionalIntegerValue<unsigned int>("newCuckooFilter", vars, "bucketSize", bucketSize);
+    getOptionalIntegerValue<unsigned int>("newCuckooFilter", vars, "fingerprintBits", fingerprintBits);
+    getOptionalValue<bool>(vars, "ttlEnabled", ttlEnabled);
+    getOptionalValue<bool>(vars, "lruEnabled", lruEnabled);
+    getOptionalIntegerValue<unsigned int>("newCuckooFilter", vars, "ttl", ttl);
+    getOptionalIntegerValue<unsigned int>("newCuckooFilter", vars, "ttlBits", ttlBits);
+    getOptionalIntegerValue<unsigned int>("newCuckooFilter", vars, "ttlResolution", ttlResolution);
+    getOptionalIntegerValue<unsigned int>("newCuckooFilter", vars, "lruBits", lruBits);
+
+    auto filter = std::shared_ptr<cache_t>(new CuckooFilter({.d_maxKicks = maxKicks, .d_maxEntries = maxEntries, .d_bucketSize = bucketSize, .d_fingerprintBits = fingerprintBits, .d_ttlEnabled = ttlEnabled, .d_ttl = ttl, .d_ttlBits = ttlBits, .d_ttlResolution = ttlResolution, .d_lruEnabled = lruEnabled, .d_lruBits = lruBits}));
+
+    /* dnsdist::configuration::updateRuntimeConfiguration([name, &filter](dnsdist::configuration::RuntimeConfiguration& config) { */
+    /* /1* /2* /3*   // TODO: Handle stats in a plugin *3/ *2/ *1/ */
     /*   if (config.d_caches.count(name) > 0) { */
     /*     throw std::runtime_error("Duplicate cache name: " + name); */
     /*   } */
