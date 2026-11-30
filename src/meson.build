@@ -24,4 +24,4 @@ plugin_sources = files(
 plugin_extras = files(
 )
 
-plugin_deps = [dep_pdns, dep_lua, dep_redis, dep_yahttp, dep_protozero]
+plugin_deps = [dep_pdns, dep_probds, dep_lua, dep_redis, dep_yahttp, dep_protozero]
