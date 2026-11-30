@@ -16,18 +16,20 @@
  */
 #pragma once
 
-#include "channel.hh"
 #include "dnsdist-lua-types.hh"
 #include "ext/json11/json11.hpp"
 #include "lock.hh"
 #include <boost/variant/get.hpp>
+#include <numeric>
 #include <optional>
 #include <unordered_set>
 #include <yahttp/yahttp.hpp>
 #include <hiredis/hiredis.h>
 #include <memory>
 #include <string>
+#include "logr.hh"
 #include "redis-stats.hh"
+#include "generic-cache-interface.hh"
 
 class RedisClient;
 
@@ -456,6 +458,18 @@ struct RedisHGetCommand : public RedisCommand<std::string, std::string, std::str
   std::unique_ptr<RedisReplyInterface<std::string>> operator()(const RedisClient& client, const std::string& hash_key, const std::string& key) const override;
 };
 
+struct RedisHGetAllCommand : public RedisCommand<std::unordered_map<std::string, std::string>, std::string>
+{
+  ~RedisHGetAllCommand() override = default;
+  RedisHGetAllCommand(const RedisHGetAllCommand&) = delete;
+  RedisHGetAllCommand(RedisHGetAllCommand&&) = delete;
+  RedisHGetAllCommand& operator=(const RedisHGetAllCommand&) = delete;
+  RedisHGetAllCommand& operator=(RedisHGetAllCommand&&) = delete;
+  RedisHGetAllCommand() = default;
+  std::unique_ptr<RedisReplyInterface<std::unordered_map<std::string, std::string>>> operator()(const RedisClient& client, const std::string& hash_key) const override;
+};
+
+
 // This works with vector of pairs to better work with Lua interface
 struct RedisHMGetCommand : public RedisCommand<std::vector<std::pair<int, std::optional<std::string>>>, std::string, std::vector<std::pair<int, std::string>>>
 {
@@ -491,6 +505,17 @@ struct RedisSIsMemberCommand : public RedisCommand<bool, std::string, std::strin
   std::unique_ptr<RedisReplyInterface<bool>> operator()(const RedisClient& client, const std::string& set_key, const std::string& key) const override;
 };
 
+struct RedisSMembersCommand : public RedisCommand<std::unordered_set<std::string>, std::string>
+{
+  ~RedisSMembersCommand() override = default;
+  RedisSMembersCommand(const RedisSMembersCommand&) = delete;
+  RedisSMembersCommand(RedisSMembersCommand&&) = delete;
+  RedisSMembersCommand& operator=(const RedisSMembersCommand&) = delete;
+  RedisSMembersCommand& operator=(RedisSMembersCommand&&) = delete;
+  RedisSMembersCommand() = default;
+  std::unique_ptr<RedisReplyInterface<std::unordered_set<std::string>>> operator()(const RedisClient& client, const std::string& set_key) const override;
+};
+
 struct RedisRawCommand : public RedisCommand<std::optional<LuaAny>, LuaArray<std::string>>
 {
   ~RedisRawCommand() override = default;
@@ -505,25 +530,38 @@ struct RedisRawCommand : public RedisCommand<std::optional<LuaAny>, LuaArray<std
 class RedisLookupAction
 {
 public:
-  RedisLookupAction() = default;
   RedisLookupAction(const RedisLookupAction&) = default;
   RedisLookupAction(RedisLookupAction&&) = delete;
   RedisLookupAction& operator=(const RedisLookupAction&) = default;
   RedisLookupAction& operator=(RedisLookupAction&&) = delete;
   virtual ~RedisLookupAction() = default;
 
+  RedisLookupAction(const std::string& cacheId) : d_cacheId(cacheId) { };
+
+  const std::string& getCacheId() const
+  {
+    return d_cacheId;
+  }
+  virtual bool getFromCopyCache(GenericCacheInterface<std::string, std::optional<LuaAny>>& cache, const std::string& key, std::string& value) const = 0;
   [[nodiscard]] virtual std::unique_ptr<RedisReplyInterface<std::string>> getValue(const RedisClient& client, const std::string& key) const = 0;
+   // TODO: Error handling for copy cache!
+  virtual std::unordered_map<std::string, std::string> generateCopyCache(const RedisClient& client) const = 0;
   [[nodiscard]] virtual std::unique_ptr<RedisReplyInterface<bool>> keyExists(const RedisClient& client, const std::string& key) const = 0;
+
+protected:
+  std::string d_cacheId;
 };
 
 class RedisGetLookupAction : public RedisLookupAction
 {
 public:
   RedisGetLookupAction(std::string prefix = "") :
-    d_prefix(std::move(prefix))
+    RedisLookupAction("KEY_" + prefix), d_prefix(std::move(prefix))
   {
   }
+    bool getFromCopyCache(GenericCacheInterface<std::string, std::optional<LuaAny>>& cache, const std::string& key, std::string& value) const override;
   [[nodiscard]] std::unique_ptr<RedisReplyInterface<std::string>> getValue(const RedisClient& client, const std::string& key) const override;
+  [[nodiscard]] std::unordered_map<std::string, std::string> generateCopyCache(const RedisClient& client) const override;
   [[nodiscard]] std::unique_ptr<RedisReplyInterface<bool>> keyExists(const RedisClient& client, const std::string& key) const override;
 
 private:
@@ -536,41 +574,49 @@ class RedisHGetLookupAction : public RedisLookupAction
 {
 public:
   RedisHGetLookupAction(std::string hash_key) :
-    d_hash_key(std::move(hash_key))
+    RedisLookupAction("HGET_" + hash_key), d_hash_key(std::move(hash_key))
   {
   }
+  bool getFromCopyCache(GenericCacheInterface<std::string, std::optional<LuaAny>>& cache, const std::string& key, std::string& value) const override;
   [[nodiscard]] std::unique_ptr<RedisReplyInterface<std::string>> getValue(const RedisClient& client, const std::string& key) const override;
+  [[nodiscard]] std::unordered_map<std::string, std::string> generateCopyCache(const RedisClient& client) const override;
   [[nodiscard]] std::unique_ptr<RedisReplyInterface<bool>> keyExists(const RedisClient& client, const std::string& key) const override;
 
 private:
   std::string d_hash_key;
   RedisHGetCommand d_getCommand;
   RedisHExistsCommand d_existsCommand;
+  RedisHGetAllCommand d_getAllCommand;
 };
 
 class RedisSIsMemberLookupAction : public RedisLookupAction
 {
 public:
   RedisSIsMemberLookupAction(std::string set_key) :
-    d_set_key(std::move(set_key))
+    RedisLookupAction("SISMEMBER_" + set_key), d_set_key(std::move(set_key))
   {
   }
+  bool getFromCopyCache(GenericCacheInterface<std::string, std::optional<LuaAny>>& cache, const std::string& key, std::string& value) const override;
   [[nodiscard]] std::unique_ptr<RedisReplyInterface<std::string>> getValue(const RedisClient& client, const std::string& key) const override;
+  [[nodiscard]] std::unordered_map<std::string, std::string> generateCopyCache(const RedisClient& client) const override;
   [[nodiscard]] std::unique_ptr<RedisReplyInterface<bool>> keyExists(const RedisClient& client, const std::string& key) const override;
 
 private:
   std::string d_set_key;
   RedisSIsMemberCommand d_sIsMemberCommand;
+  RedisSMembersCommand d_sMembersCommand;
 };
 
 class RedisRawLookupAction : public RedisLookupAction
 {
 public:
   RedisRawLookupAction(const std::vector<std::string>& args, const std::optional<std::vector<std::string>>& existsArgs = std::nullopt) :
-    d_args(args), d_existsArgs(existsArgs.value_or(d_args)), d_keyArgPos(find_if(args.begin(), args.end(), [](const std::string& arg) { return arg.find("{}") != std::string::npos; }) - args.begin()), d_keyArgPosInString(d_keyArgPos < d_args.size() ? args[d_keyArgPos].find("{}") : 0), d_keyArgPosInExists(existsArgs ? find_if(existsArgs.value().begin(), existsArgs.value().end(), [](const std::string& arg) { return arg.find("{}") != std::string::npos; }) - existsArgs.value().begin() : d_keyArgPos), d_keyArgPosInExistsInString(d_keyArgPosInExists < d_existsArgs.size() ? d_existsArgs[d_keyArgPosInExists].find("{}") : 0)
+    RedisLookupAction("RAW_" + std::accumulate(args.begin(), args.end(), std::string(), [](const std::string& acc, const std::string& arg) { return acc + (acc.empty() ? std::string() : ",") + arg; })), d_args(args), d_existsArgs(existsArgs.value_or(d_args)), d_keyArgPos(find_if(args.begin(), args.end(), [](const std::string& arg) { return arg.find("{}") != std::string::npos; }) - args.begin()), d_keyArgPosInString(d_keyArgPos < d_args.size() ? args[d_keyArgPos].find("{}") : 0), d_keyArgPosInExists(existsArgs ? find_if(existsArgs.value().begin(), existsArgs.value().end(), [](const std::string& arg) { return arg.find("{}") != std::string::npos; }) - existsArgs.value().begin() : d_keyArgPos), d_keyArgPosInExistsInString(d_keyArgPosInExists < d_existsArgs.size() ? d_existsArgs[d_keyArgPosInExists].find("{}") : 0)
   {
   }
+  bool getFromCopyCache(GenericCacheInterface<std::string, std::optional<LuaAny>>& cache, const std::string& key, std::string& value) const override;
   [[nodiscard]] std::unique_ptr<RedisReplyInterface<std::string>> getValue(const RedisClient& client, const std::string& key) const override;
+  [[nodiscard]] std::unordered_map<std::string, std::string> generateCopyCache(const RedisClient& client) const override;
   [[nodiscard]] std::unique_ptr<RedisReplyInterface<bool>> keyExists(const RedisClient& client, const std::string& key) const override;
 
 private:
@@ -637,8 +683,110 @@ public:
   RedisKVClientInterface() = default;
   virtual ~RedisKVClientInterface() = default;
   virtual bool getValue(const std::string& key, std::string& value) = 0;
+  virtual std::unordered_map<std::string, std::string> generateCopyCache() = 0;
   virtual bool keyExists(const std::string& key) = 0;
 };
+
+class ResultCachingRedisClient : public RedisKVClientInterface
+{
+public:
+  ResultCachingRedisClient(std::unique_ptr<RedisKVClientInterface> client, std::shared_ptr<GenericCacheInterface<std::string, std::optional<LuaAny>>> cache) :
+    d_client(std::move(client)), d_resultCache(cache)
+  {
+  }
+
+  bool getValue(const std::string& key, std::string& value) override;
+  std::unordered_map<std::string, std::string> generateCopyCache() override;
+  bool keyExists(const std::string& key) override;
+
+private:
+  std::unique_ptr<RedisKVClientInterface> d_client;
+  std::shared_ptr<GenericCacheInterface<std::string, std::optional<LuaAny>>> d_resultCache;
+};
+
+class NegativeCachingRedisClient : public RedisKVClientInterface
+{
+public:
+  NegativeCachingRedisClient(std::unique_ptr<RedisKVClientInterface> client, std::shared_ptr<GenericFilterInterface<std::string>> cache) :
+    d_client(std::move(client)), d_negativeCache(cache)
+  {
+  }
+
+  bool getValue(const std::string& key, std::string& value) override;
+  std::unordered_map<std::string, std::string> generateCopyCache() override;
+  bool keyExists(const std::string& key) override;
+
+private:
+  std::unique_ptr<RedisKVClientInterface> d_client;
+  std::shared_ptr<GenericFilterInterface<std::string>> d_negativeCache;
+};
+
+// TODO: consider trie storage here
+class CopyCache : public GenericCacheInterface<std::string, std::optional<LuaAny>>
+{
+public:
+  CopyCache(unsigned int ttl) :
+    d_ttl(ttl)
+  {
+    d_stats.d_memoryUsed = sizeof(*this);
+  }
+  void insert(
+    const std::string& key, std::optional<LuaAny> value) override;
+  void insertKey(const std::string& key) override;
+  bool getValue(const std::string& key, std::optional<LuaAny>& value) override;
+  bool contains(const std::string& key) override;
+  bool remove(const std::string& key) override;
+  size_t purgeExpired(size_t upTo, const time_t now) override;
+  size_t expunge(size_t upTo = 0) override;
+  [[nodiscard]] const GenericCacheInterface<std::string, std::optional<LuaAny>>::Stats& getStats() const override;
+
+  bool needsUpdate() const;
+  void insertBatch(std::unordered_map<std::string, std::string> batch);
+
+private:
+  SharedLockGuarded<std::unordered_map<std::string, std::string>> d_map{};
+  const unsigned int d_ttl;
+  unsigned int d_lastInsert{0};
+  GenericCacheInterface<std::string, std::optional<LuaAny>>::Stats d_stats{"filter=\"none\""};
+};
+
+class CopyCachingRedisClient : public RedisKVClientInterface
+{
+public:
+  CopyCachingRedisClient(std::unique_ptr<RedisKVClientInterface> client, unsigned int cacheTtl) :
+    d_client(std::move(client))
+  {
+    d_copyCache = std::make_shared<CopyCache>(cacheTtl);
+  }
+
+  bool getValue(const std::string& key, std::string& value) override;
+  std::unordered_map<std::string, std::string> generateCopyCache() override;
+  bool keyExists(const std::string& key) override;
+
+private:
+  std::unique_ptr<RedisKVClientInterface> d_client;
+  std::shared_ptr<CopyCache> d_copyCache;
+};
+
+class FilteringCopyCachingRedisClient : public RedisKVClientInterface
+{
+public:
+  FilteringCopyCachingRedisClient(std::unique_ptr<RedisKVClientInterface> client, unsigned int cacheTtl, std::shared_ptr<GenericFilterInterface<std::string>> filter) :
+    d_client(std::move(client)), d_copyCacheFilter(filter), d_ttl(cacheTtl)
+  {
+  }
+
+  bool getValue(const std::string& key, std::string& value) override;
+  std::unordered_map<std::string, std::string> generateCopyCache() override;
+  bool keyExists(const std::string& key) override;
+
+private:
+  std::unique_ptr<RedisKVClientInterface> d_client;
+  std::shared_ptr<GenericFilterInterface<std::string>> d_copyCacheFilter;
+  const unsigned int d_ttl;
+  unsigned int d_lastInsert;
+};
+
 
 class RedisKVClient : public RedisKVClientInterface
 {
@@ -649,6 +797,7 @@ public:
   }
 
   bool getValue(const std::string& key, std::string& value) override;
+  std::unordered_map<std::string, std::string> generateCopyCache() override;
   bool keyExists(const std::string& key) override;
 
 private:

@@ -86,6 +86,20 @@ void setupLuaBindingsRedis(LuaContext& luaCtx, bool client)
     return LuaArray<std::optional<std::string>>();
   });
 
+  luaCtx.registerFunction<LuaAssociativeTable<std::string> (std::shared_ptr<RedisClient>::*)(const std::string&)>("hgetall", [](std::shared_ptr<RedisClient>& rc, const std::string& hash_key) {
+    if (!rc) {
+      return LuaAssociativeTable<std::string>();
+    }
+
+    auto reply = RedisHGetAllCommand{}(*rc, hash_key);
+
+    if (reply->ok()) {
+      return reply->getValue();
+    }
+
+    return LuaAssociativeTable<std::string>();
+  });
+
   luaCtx.registerFunction<bool (std::shared_ptr<RedisClient>::*)(const std::string&, const std::string&)>("hexists", [](std::shared_ptr<RedisClient>& rc, const std::string& hash_key, const std::string& key) {
     if (!rc) {
       return false;
@@ -133,13 +147,23 @@ void setupLuaBindingsRedis(LuaContext& luaCtx, bool client)
     return result;
   });
 
-  luaCtx.writeFunction("newRedisKVStore", [client](const std::shared_ptr<RedisClient>& redisClient, std::optional<LuaAssociativeTable<boost::variant<std::string, bool, LuaArray<std::string>>>> vars) {
+  luaCtx.writeFunction("newRedisKVStore", [client](const std::shared_ptr<RedisClient>& redisClient, std::optional<LuaAssociativeTable<boost::variant<std::string, bool, std::shared_ptr<GenericCacheInterface<std::string, std::optional<LuaAny>>>, LuaArray<std::string>>>> vars) {
     if (client) {
       return std::shared_ptr<KeyValueStore>(nullptr);
     }
 
+    std::shared_ptr<GenericCacheInterface<std::string, std::optional<LuaAny>>> resultCache;
+    std::shared_ptr<GenericCacheInterface<std::string, std::optional<LuaAny>>> negativeCache;
+    std::shared_ptr<GenericCacheInterface<std::string, std::optional<LuaAny>>> copyCacheFilter;
+    bool copyCacheEnabled{false};
+    unsigned int copyCacheTtl{0};
     std::optional<std::string> lookupAction;
     std::optional<std::string> dataName;
+    getOptionalValue<std::shared_ptr<GenericCacheInterface<std::string, std::optional<LuaAny>>>>(vars, "resultCache", resultCache);
+    getOptionalValue<std::shared_ptr<GenericCacheInterface<std::string, std::optional<LuaAny>>>>(vars, "negativeCache", negativeCache);
+    getOptionalValue<bool>(vars, "copyCacheEnabled", copyCacheEnabled);
+    getOptionalValue<std::shared_ptr<GenericCacheInterface<std::string, std::optional<LuaAny>>>>(vars, "copyCacheFilter", copyCacheFilter);
+    getOptionalIntegerValue<unsigned int>("newRedisKVStore", vars, "copyCacheTtl", copyCacheTtl);
     std::optional<LuaArray<std::string>> rawArgsInput;
     std::optional<LuaArray<std::string>> rawExistsArgsInput;
     getOptionalValue<std::string>(vars, "dataName", dataName);
@@ -170,8 +194,9 @@ void setupLuaBindingsRedis(LuaContext& luaCtx, bool client)
       }
     }
 
-    std::string uniqueId = "url=" + redisClient->getUrl().to_string() + ",action=" + lookupAction.value_or("GET") + ",data-name=" + dataName.value_or("") + ",";
-    std::string labels = "redis-server=" + redisClient->getUrl().host + ":" + std::to_string(redisClient->getUrl().port) + ",redis-action=" + lookupAction.value_or("GET") + ",data-name=" + dataName.value_or("");
+    std::string uniqueId = "url=" + redisClient->getUrl().to_string() + ",action=" + lookupAction.value_or("GET") + ",data-name=" + dataName.value_or("") + ",copy-cache=" + (copyCacheEnabled ? "true" : "false") + ",";
+    std::string labels = "redis-server=" + redisClient->getUrl().host + ":" + std::to_string(redisClient->getUrl().port) + ",redis-action=" + lookupAction.value_or("GET") + ",data-name=" + dataName.value_or("") + ",copy-cache=" + (copyCacheEnabled ? "true" : "false");
+
     std::shared_ptr<RedisStats> stats = std::make_shared<RedisStats>(labels);
 
     /* dnsdist::configuration::updateRuntimeConfiguration([uniqueId, &stats](dnsdist::configuration::RuntimeConfiguration& config) { */
@@ -182,6 +207,6 @@ void setupLuaBindingsRedis(LuaContext& luaCtx, bool client)
     /*   /1* config.d_redisStats.emplace(uniqueId, std::shared_ptr(stats)); *1/ */
     /* }); */
 
-    return std::shared_ptr<KeyValueStore>(new RedisKVStore(redisClient, lookupAction, dataName, rawArgs, rawExistsArgs, stats));
+    return std::shared_ptr<KeyValueStore>(new RedisKVStore(redisClient, lookupAction, dataName, rawArgs, rawExistsArgs, copyCacheEnabled, copyCacheTtl, resultCache, negativeCache, copyCacheFilter, stats));
   });
 }

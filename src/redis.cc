@@ -15,10 +15,12 @@
  * along with this program; if not, see <https://www.gnu.org/licenses/>.
  */
 
+#include <boost/algorithm/string/join.hpp>
 #include <memory>
 #include <stdexcept>
 
 #include "redis.hh"
+#include "gettime.hh"
 #include <hiredis/hiredis.h>
 
 #include <sys/types.h>
@@ -54,6 +56,11 @@ std::unique_ptr<RedisReplyInterface<std::vector<std::pair<int, std::optional<std
   return std::make_unique<RedisArrayReply>(client.executeCommandArgv(command));
 }
 
+std::unique_ptr<RedisReplyInterface<std::unordered_map<std::string, std::string>>> RedisHGetAllCommand::operator()(const RedisClient& client, const std::string& hash_key) const
+{
+  return std::make_unique<RedisHashReply>(client.executeCommand("HGETALL %b", hash_key.data(), hash_key.length()));
+}
+
 std::unique_ptr<RedisReplyInterface<bool>> RedisHExistsCommand::operator()(const RedisClient& client, const std::string& hash_key, const std::string& key) const
 {
   return std::make_unique<RedisIntAsBoolReply>(std::make_unique<RedisIntReply>(client.executeCommand("HEXISTS %b %b", hash_key.data(), hash_key.length(), key.data(), key.length())));
@@ -65,6 +72,11 @@ std::unique_ptr<RedisReplyInterface<bool>> RedisSIsMemberCommand::operator()(con
   if (reply != nullptr) {
   }
   return std::make_unique<RedisIntAsBoolReply>(std::make_unique<RedisIntReply>(reply));
+}
+
+std::unique_ptr<RedisReplyInterface<std::unordered_set<std::string>>> RedisSMembersCommand::operator()(const RedisClient& client, const std::string& set_key) const
+{
+  return std::make_unique<RedisSetReply>(client.executeCommand("SMEMBERS %b", set_key.data(), set_key.length()));
 }
 
 std::unique_ptr<RedisReplyInterface<std::optional<LuaAny>>> RedisRawCommand::operator()(const RedisClient& client, const LuaArray<std::string>& raw_command) const
@@ -89,6 +101,17 @@ std::unique_ptr<RedisReplyInterface<bool>> RedisGetLookupAction::keyExists(const
   return d_existsCommand(client, d_prefix + key);
 }
 
+std::unordered_map<std::string, std::string> RedisGetLookupAction::generateCopyCache([[maybe_unused]] const RedisClient& client) const
+{
+  return {};
+}
+
+bool RedisGetLookupAction::getFromCopyCache([[maybe_unused]] GenericCacheInterface<std::string, std::optional<LuaAny>>& cache, [[maybe_unused]] const std::string& key, [[maybe_unused]] std::string& value) const
+{
+  return false;
+}
+
+
 std::unique_ptr<RedisReplyInterface<std::string>> RedisHGetLookupAction::getValue(const RedisClient& client, const std::string& key) const
 {
   return d_getCommand(client, d_hash_key, key);
@@ -99,6 +122,22 @@ std::unique_ptr<RedisReplyInterface<bool>> RedisHGetLookupAction::keyExists(cons
   return d_existsCommand(client, d_hash_key, key);
 }
 
+std::unordered_map<std::string, std::string> RedisHGetLookupAction::generateCopyCache(const RedisClient& client) const
+{
+  return d_getAllCommand(client, d_hash_key)->getValue();
+}
+
+bool RedisHGetLookupAction::getFromCopyCache(GenericCacheInterface<std::string, std::optional<LuaAny>>& cache, const std::string& key, std::string& value) const
+{
+  std::optional<LuaAny> ret;
+
+  if (cache.getValue(key, ret)) {
+    value = boost::get<std::string>(*ret);
+    return true;
+  }
+  return false;
+}
+
 std::unique_ptr<RedisReplyInterface<std::string>> RedisSIsMemberLookupAction::getValue(const RedisClient& client, const std::string& key) const
 {
   return std::make_unique<RedisBoolAsStringReply>(d_sIsMemberCommand(client, d_set_key, key));
@@ -107,6 +146,25 @@ std::unique_ptr<RedisReplyInterface<std::string>> RedisSIsMemberLookupAction::ge
 std::unique_ptr<RedisReplyInterface<bool>> RedisSIsMemberLookupAction::keyExists(const RedisClient& client, const std::string& key) const
 {
   return d_sIsMemberCommand(client, d_set_key, key);
+}
+
+std::unordered_map<std::string, std::string> RedisSIsMemberLookupAction::generateCopyCache(const RedisClient& client) const
+{
+  auto elements = d_sMembersCommand(client, d_set_key)->getValue();
+  std::unordered_map<std::string, std::string> result{elements.size()};
+  for (auto element : elements) {
+    result.emplace(element, "1");
+  }
+  return result;
+}
+
+bool RedisSIsMemberLookupAction::getFromCopyCache(GenericCacheInterface<std::string, std::optional<LuaAny>>& cache, const std::string& key, std::string& value) const
+{
+  if (cache.contains(key)) {
+    value = "1";
+    return true;
+  }
+  return false;
 }
 
 std::unique_ptr<RedisReplyInterface<std::string>> RedisRawLookupAction::getValue(const RedisClient& client, const std::string& key) const
@@ -147,6 +205,16 @@ std::unique_ptr<RedisReplyInterface<bool>> RedisRawLookupAction::keyExists(const
   return std::make_unique<RedisRawAsBoolReply>(d_rawCommand(client, args));
 }
 
+std::unordered_map<std::string, std::string> RedisRawLookupAction::generateCopyCache([[maybe_unused]] const RedisClient& client) const
+{
+  return {};
+}
+
+bool RedisRawLookupAction::getFromCopyCache([[maybe_unused]] GenericCacheInterface<std::string, std::optional<LuaAny>>& cache, [[maybe_unused]] const std::string& key, [[maybe_unused]] std::string& value) const
+{
+  return false;
+}
+
 redisReply* RedisClient::executeCommand(const char* format, ...) const
 {
   va_list ap;
@@ -176,6 +244,264 @@ redisReply* RedisClient::executeCommandArgv(std::vector<std::string> args) const
   return result;
 };
 
+bool ResultCachingRedisClient::getValue(const std::string& key, std::string& value)
+{
+  std::optional<LuaAny> ret;
+  if (d_resultCache->getValue(key, ret)) {
+    value = boost::get<std::string>(*ret);
+    return true;
+  }
+
+  auto found = d_client->getValue(key, value);
+  if (found) {
+    d_resultCache->insert(key, value);
+  }
+  return found;
+}
+
+std::unordered_map<std::string, std::string> ResultCachingRedisClient::generateCopyCache()
+{
+  return d_client->generateCopyCache();
+}
+
+bool ResultCachingRedisClient::keyExists(const std::string& key)
+{
+  if (d_resultCache->contains(key)) {
+    return true;
+  }
+
+  // No value to store in the cache here, so just return
+  return d_client->keyExists(key);
+}
+
+bool NegativeCachingRedisClient::getValue(const std::string& key, std::string& value)
+{
+  if (d_negativeCache->contains(key)) {
+    return false;
+  }
+
+  auto found = d_client->getValue(key, value);
+  if (!found) {
+    d_negativeCache->insertKey(key);
+  }
+  return found;
+}
+
+std::unordered_map<std::string, std::string> NegativeCachingRedisClient::generateCopyCache()
+{
+  return d_client->generateCopyCache();
+}
+
+bool NegativeCachingRedisClient::keyExists(const std::string& key)
+{
+  if (d_negativeCache->contains(key)) {
+    return false;
+  }
+
+  auto found = d_client->keyExists(key);
+  if (!found) {
+    d_negativeCache->insertKey(key);
+  }
+  return found;
+}
+
+void CopyCache::insert(const std::string& key, std::optional<LuaAny> value)
+{
+  auto map = d_map.write_lock();
+  if (value.has_value() && value->type() == typeid(std::string)) {
+    auto& stringValue = boost::get<std::string>(*value);
+    map->emplace(key, stringValue);
+    d_stats.d_entriesCount += 1;
+    d_stats.d_memoryUsed += stringValue.size() + key.size();
+  }
+};
+
+void CopyCache::insertKey([[maybe_unused]] const std::string& key)
+{
+  throw std::runtime_error("Unsupported insertKey operation for copy cache.");
+};
+
+bool CopyCache::getValue(const std::string& key, std::optional<LuaAny>& value)
+{
+  if (needsUpdate()) {
+    d_stats.d_cacheMisses += 1;
+    return false;
+  }
+
+  auto map = d_map.read_lock();
+
+  auto entry = map->find(key);
+  if (entry != map->end()) {
+    value = entry->second;
+    d_stats.d_cacheHits += 1;
+    return true;
+  }
+
+  d_stats.d_cacheMisses += 1;
+  return false;
+};
+
+bool CopyCache::contains(const std::string& key)
+{
+  auto map = d_map.read_lock();
+  auto result = map->find(key) != map->end();
+  if (result) {
+    d_stats.d_cacheHits += 1;
+  }
+  else {
+    d_stats.d_cacheMisses += 1;
+  }
+
+  return result;
+};
+
+bool CopyCache::remove(const std::string& key)
+{
+  auto map = d_map.write_lock();
+  auto mapIt = map->find(key);
+  if (mapIt == map->end()) {
+    return false;
+  }
+
+  d_stats.d_entriesCount -= 1;
+  d_stats.d_memoryUsed -= (mapIt->second).size() + key.size();
+
+  map->erase(mapIt);
+  return true;
+};
+
+bool CopyCache::needsUpdate() const
+{
+  // TODO: count number of full refreshes too?
+  struct timespec now;
+  gettime(&now);
+  return d_lastInsert + d_ttl < now.tv_sec;
+};
+
+void CopyCache::insertBatch(std::unordered_map<std::string, std::string> batch)
+{
+  // TODO: if this turns out slow or blocks too much, try atomic replacement, since whole cache is replaced anyways
+  auto map = d_map.write_lock();
+
+  map->clear();
+  d_stats.d_entriesCount = 0;
+  d_stats.d_memoryUsed = sizeof(*this);
+  for (auto entry : batch) {
+    map->emplace(entry);
+    d_stats.d_memoryUsed += entry.first.size() + entry.second.size();
+  }
+  d_stats.d_entriesCount = batch.size();
+  d_stats.d_memoryUsed += batch.size() * 2 * sizeof(std::string);
+  struct timespec now;
+  gettime(&now);
+  d_lastInsert = now.tv_sec;
+};
+
+size_t CopyCache::purgeExpired([[maybe_unused]] size_t upTo, const time_t now)
+{
+  if (d_lastInsert < now - d_ttl) {
+    auto removed = expunge(upTo);
+    d_stats.d_expiredItems += removed;
+    return removed;
+  }
+
+  return 0;
+};
+
+size_t CopyCache::expunge([[maybe_unused]] size_t upTo)
+{
+  auto map = d_map.write_lock();
+  size_t toRemove = map->size() - upTo;
+
+  auto beginIt = map->begin();
+  auto endIt = beginIt;
+
+  if (map->size() >= toRemove) {
+    std::advance(endIt, toRemove);
+    map->erase(beginIt, endIt);
+    // TODO: memory usage recalculation
+    d_stats.d_kickedItems += toRemove;
+    d_stats.d_entriesCount -= toRemove;
+    return toRemove;
+  }
+
+  auto removed = map->size();
+  map->clear();
+  d_stats.d_kickedItems += removed;
+  d_stats.d_entriesCount -= removed;
+  return removed;
+};
+
+[[nodiscard]] const GenericCacheInterface<std::string, std::optional<LuaAny>>::Stats& CopyCache::getStats() const
+{
+  return d_stats;
+};
+
+bool CopyCachingRedisClient::getValue(const std::string& key, std::string& value)
+{
+  std::optional<LuaAny> ret;
+  if (d_copyCache->getValue(key, ret)) {
+    value = boost::get<std::string>(*ret);
+    return true;
+  }
+
+  auto found = d_client->getValue(key, value);
+  if (d_copyCache->needsUpdate()) {
+    d_copyCache->insertBatch(d_client->generateCopyCache());
+  }
+  return found;
+}
+
+std::unordered_map<std::string, std::string> CopyCachingRedisClient::generateCopyCache()
+{
+  return d_client->generateCopyCache();
+}
+
+bool CopyCachingRedisClient::keyExists(const std::string& key)
+{
+  if (d_copyCache->contains(key)) {
+    return true;
+  }
+
+  // No value to store in the cache here, so just return
+  return d_client->keyExists(key);
+}
+
+bool FilteringCopyCachingRedisClient::getValue(const std::string& key, std::string& value)
+{
+  struct timespec now;
+  gettime(&now);
+  bool needsUpdate = d_lastInsert + d_ttl < now.tv_sec;
+
+  if (needsUpdate) {
+    auto copyCache = d_client->generateCopyCache();
+    for (auto const& entry : copyCache) {
+      d_copyCacheFilter->insertKey(entry.first);
+    }
+  }
+
+  if (!d_copyCacheFilter->contains(key)) {
+    return false;
+  }
+
+  return d_client->getValue(key, value);
+}
+
+std::unordered_map<std::string, std::string> FilteringCopyCachingRedisClient::generateCopyCache()
+{
+  return d_client->generateCopyCache();
+}
+
+bool FilteringCopyCachingRedisClient::keyExists(const std::string& key)
+{
+  if (!d_copyCacheFilter->contains(key)) {
+    return false;
+  }
+
+  // We generally expect filters to be correct for negative cases
+  return d_client->keyExists(key);
+}
+
 bool RedisKVClient::getValue(const std::string& key, std::string& value)
 {
   auto reply = d_lookupAction->getValue(*d_client, key);
@@ -190,6 +516,13 @@ bool RedisKVClient::getValue(const std::string& key, std::string& value)
   d_stats->d_errors += 1;
   return false;
 }
+
+std::unordered_map<std::string, std::string> RedisKVClient::generateCopyCache()
+{
+  // d_stats->d_copyCacheRefreshes += 1;
+  return d_lookupAction->generateCopyCache(*d_client);
+}
+
 
 bool RedisKVClient::keyExists(const std::string& key)
 {
