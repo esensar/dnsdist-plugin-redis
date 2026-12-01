@@ -1,0 +1,4 @@
+PowerDNS/dnsdist and Quad9DNS/dnsdist-plugin-redis license
+==========================================================
+
+.. literalinclude:: ../LICENSE

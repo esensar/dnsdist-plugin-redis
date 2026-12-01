@@ -1,0 +1,29 @@
+dnsdist-redis-plugin Overview
+=============================
+
+dnsdist-redis-plugin is a plugin for `dnsdist <https://dnsdist.org>`_ providing Redis access, either directly through a client or as a `KeyValueStore <https://www.dnsdist.org/reference/kvs.html?h=keyvaluestore#lua-KeyValueStore>`_.
+
+It must be added through Lua configuration:
+
+.. code-block:: lua
+
+   -- Load the plugin early - functions below will only become available after loading
+   loadPlugin("/usr/lib/dnsdist/", "redis")
+
+    -- bloomFilter = newBloomFilter("testBloom", {})
+    -- cuckooFilter = newCuckooFilter("testCuckoo", {lruEnabled=true, bucketSize=100, fingerprintBits=24, maxEntries=1000000, ttlEnabled=true, ttl=10, ttlBits=16})
+    cache = newObjectCache("testCache", {ttlEnabled=true, ttl=100})
+
+    resultCache = newObjectCache("resultCache", {ttlEnabled=true, ttl=100})
+    negativeCache = newObjectCache("negativeCache", {ttlEnabled=true, ttl=1})
+    redisClient = newRedisClient("redis://localhost")
+    redis = newRedisKVStore(redisClient, { lookupAction="hget", dataName="test", resultCache=resultCache, negativeCache=negativeCache })
+    addAction(AllRule(), KeyValueStoreLookupAction(redis, KeyValueLookupKeySuffix(), 'kvs-suffix-result'))
+
+Check out :doc:`Redis docs <redis>` and :doc:`Cache docs <cache>` for detailed usage.
+
+
+Reporting bugs
+--------------
+
+Report bugs to the `repository issues board <https://github.com/Quad9DNS/dnsdist-plugin-redis/issues>`_ where the development and maintenance is primarily done.

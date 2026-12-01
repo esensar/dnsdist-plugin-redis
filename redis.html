@@ -1,0 +1,929 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+        <link rel="prev" href="index.html">
+      
+      
+        <link rel="next" href="cache.html">
+      
+      
+      <link rel="icon" href="">
+    
+    
+      
+        <title>Redis - dnsdist-plugin-redis  documentation</title>
+      
+    
+    
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+        <link rel="stylesheet" type="text/css" href="_static/sphinx_immaterial_theme.ad7809648a4561548.min.css?v=f290928c" />
+        <link rel="stylesheet" type="text/css" href="_static/lua.css" />
+    <script>__md_scope=new URL(".",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="index_TOC.html" title="dnsdist-plugin-redis  documentation" class="md-header__button md-logo" aria-label="dnsdist-plugin-redis  documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            dnsdist-plugin-redis  documentation
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Redis
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      <label class="md-header__button md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="Share" aria-label="Share" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="index.html" class="md-tabs__link">
+        
+  
+    
+  
+  <span>Overview</span>
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+    
+  
+  
+    <li class="md-tabs__item md-tabs__item--active">
+      <a href="#" class="md-tabs__link">
+        
+  
+    
+  
+  <span>Redis</span>
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="cache.html" class="md-tabs__link">
+        
+  
+    
+  
+  <span>Generic<wbr>Cache</span>
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="license.html" class="md-tabs__link">
+        
+  
+    
+  
+  <span>License</span>
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--lifted md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="index_TOC.html" title="dnsdist-plugin-redis  documentation" class="md-nav__button md-logo" aria-label="dnsdist-plugin-redis  documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+    </a>
+    dnsdist-plugin-redis  documentation
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>Overview</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    <span>Redis</span>
+    
+  </span>
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="#" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>Redis</span>
+    
+  </span>
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary">
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#lua-RedisClient" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span title="RedisClient (Lua class)"><span>Redis<wbr>Client</span></span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="RedisClient">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lua-RedisClient.get" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span title="RedisClient.get (Lua method)"><span>get</span></span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="get">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lua-RedisClient.get-parameters" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>Parameters</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lua-RedisClient.get-returns" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>Returns</span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lua-RedisClient.exists" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span title="RedisClient.exists (Lua method)"><span>exists</span></span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="exists">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lua-RedisClient.exists-parameters" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>Parameters</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lua-RedisClient.exists-returns" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>Returns</span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lua-RedisClient.hget" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span title="RedisClient.hget (Lua method)"><span>hget</span></span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="hget">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lua-RedisClient.hget-parameters" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>Parameters</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lua-RedisClient.hget-returns" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>Returns</span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lua-RedisClient.hmget" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span title="RedisClient.hmget (Lua method)"><span>hmget</span></span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="hmget">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lua-RedisClient.hmget-parameters" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>Parameters</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lua-RedisClient.hmget-returns" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>Returns</span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lua-RedisClient.hgetall" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span title="RedisClient.hgetall (Lua method)"><span>hgetall</span></span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="hgetall">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lua-RedisClient.hgetall-parameters" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>Parameters</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lua-RedisClient.hgetall-returns" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>Returns</span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lua-RedisClient.hexists" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span title="RedisClient.hexists (Lua method)"><span>hexists</span></span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="hexists">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lua-RedisClient.hexists-parameters" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>Parameters</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lua-RedisClient.hexists-returns" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>Returns</span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lua-newRedisClient" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span title="newRedisClient (Lua function)"><span>new<wbr>Redis<wbr>Client</span></span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="newRedisClient">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lua-newRedisClient-parameters" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>Parameters</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lua-newRedisClient-returns" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>Returns</span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lua-newRedisKVStore" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span title="newRedisKVStore (Lua function)"><span>new<wbr>Redis<wbr>KVStore</span></span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="newRedisKVStore">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lua-newRedisKVStore-parameters" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>Parameters</span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="cache.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>Generic<wbr>Cache</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="license.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>License</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset" role="main">
+                
+                
+                  
+
+
+<h1 id="redis">Redis<a class="headerlink" href="#redis" title="Link to this heading">¶</a></h1>
+<dl class="lua class objdesc">
+<dt class="sig sig-object highlight lua" id="lua-RedisClient">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">RedisClient</span></span><a class="headerlink" href="#lua-RedisClient" title="Link to this definition">¶</a></dt>
+<dd><div class="admonition versionadded">
+<p class="admonition-title"><span class="versionmodified added">Added in version 2.2.0.</span></p>
+</div>
+<dl class="lua method objdesc">
+<dt class="sig sig-object highlight lua" id="lua-RedisClient.get">
+<span class="sig-name descname"><span class="pre">get</span></span><span class="p"><span class="pre">(</span></span><span class="n"><span class="pre">key</span></span><span class="p"><span class="pre">)</span></span><a class="headerlink" href="#lua-RedisClient.get" title="Link to this definition">¶</a></dt>
+<dd><p>Returns the (string) value of a key in Redis, if it exists (GET command).</p>
+<dl class="field-list simple">
+<dt class="field-odd" id="lua-RedisClient.get-parameters">Parameters<span class="colon">:</span><a class="headerlink" href="#lua-RedisClient.get-parameters" title="Permalink to this headline">¶</a></dt>
+<dd class="field-odd"><p><strong>key</strong> (<code class="xref lua lua-_auto docutils literal notranslate"><span class="pre">str</span></code>) – Key to look up.</p>
+</dd>
+<dt class="field-even" id="lua-RedisClient.get-returns">Returns<span class="colon">:</span><a class="headerlink" href="#lua-RedisClient.get-returns" title="Permalink to this headline">¶</a></dt>
+<dd class="field-even"><p>The string value.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="lua method objdesc">
+<dt class="sig sig-object highlight lua" id="lua-RedisClient.exists">
+<span class="sig-name descname"><span class="pre">exists</span></span><span class="p"><span class="pre">(</span></span><span class="n"><span class="pre">key</span></span><span class="p"><span class="pre">)</span></span><a class="headerlink" href="#lua-RedisClient.exists" title="Link to this definition">¶</a></dt>
+<dd><p>Checks if the given key exists in Redis (EXISTS command).</p>
+<dl class="field-list simple">
+<dt class="field-odd" id="lua-RedisClient.exists-parameters">Parameters<span class="colon">:</span><a class="headerlink" href="#lua-RedisClient.exists-parameters" title="Permalink to this headline">¶</a></dt>
+<dd class="field-odd"><p><strong>key</strong> (<code class="xref lua lua-_auto docutils literal notranslate"><span class="pre">str</span></code>) – Key to look up.</p>
+</dd>
+<dt class="field-even" id="lua-RedisClient.exists-returns">Returns<span class="colon">:</span><a class="headerlink" href="#lua-RedisClient.exists-returns" title="Permalink to this headline">¶</a></dt>
+<dd class="field-even"><p>true if the key exists, false otherwise.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="lua method objdesc">
+<dt class="sig sig-object highlight lua" id="lua-RedisClient.hget">
+<span class="sig-name descname"><span class="pre">hget</span></span><span class="p"><span class="pre">(</span></span><span class="n"><span class="pre">hash_key</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="n"><span class="pre">key</span></span><span class="p"><span class="pre">)</span></span><a class="headerlink" href="#lua-RedisClient.hget" title="Link to this definition">¶</a></dt>
+<dd><p>Returns the value of a field in the hash stored at hash_key in Redis, if it exists (HGET command).</p>
+<dl class="field-list simple">
+<dt class="field-odd" id="lua-RedisClient.hget-parameters">Parameters<span class="colon">:</span><a class="headerlink" href="#lua-RedisClient.hget-parameters" title="Permalink to this headline">¶</a></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>hash_key</strong> (<code class="xref lua lua-_auto docutils literal notranslate"><span class="pre">str</span></code>) – Key the hash is stored at.</p></li>
+<li><p><strong>key</strong> (<code class="xref lua lua-_auto docutils literal notranslate"><span class="pre">str</span></code>) – Field in hash to look up.</p></li>
+</ul>
+</dd>
+<dt class="field-even" id="lua-RedisClient.hget-returns">Returns<span class="colon">:</span><a class="headerlink" href="#lua-RedisClient.hget-returns" title="Permalink to this headline">¶</a></dt>
+<dd class="field-even"><p>The string value.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="lua method objdesc">
+<dt class="sig sig-object highlight lua" id="lua-RedisClient.hmget">
+<span class="sig-name descname"><span class="pre">hmget</span></span><span class="p"><span class="pre">(</span></span><span class="n"><span class="pre">hash_key</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="n"><span class="pre">keys</span></span><span class="p"><span class="pre">)</span></span><a class="headerlink" href="#lua-RedisClient.hmget" title="Link to this definition">¶</a></dt>
+<dd><p>Returns the value of fields in the hash stored at hash_key in Redis, if it exists (HMGET command).</p>
+<dl class="field-list simple">
+<dt class="field-odd" id="lua-RedisClient.hmget-parameters">Parameters<span class="colon">:</span><a class="headerlink" href="#lua-RedisClient.hmget-parameters" title="Permalink to this headline">¶</a></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>hash_key</strong> (<code class="xref lua lua-_auto docutils literal notranslate"><span class="pre">str</span></code>) – Key the hash is stored at.</p></li>
+<li><p><strong>keys</strong> (<code class="xref lua lua-_auto docutils literal notranslate"><span class="pre">list</span></code>) – Fields in hash to look up.</p></li>
+</ul>
+</dd>
+<dt class="field-even" id="lua-RedisClient.hmget-returns">Returns<span class="colon">:</span><a class="headerlink" href="#lua-RedisClient.hmget-returns" title="Permalink to this headline">¶</a></dt>
+<dd class="field-even"><p>The values of keys.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="lua method objdesc">
+<dt class="sig sig-object highlight lua" id="lua-RedisClient.hgetall">
+<span class="sig-name descname"><span class="pre">hgetall</span></span><span class="p"><span class="pre">(</span></span><span class="n"><span class="pre">hash_key</span></span><span class="p"><span class="pre">)</span></span><a class="headerlink" href="#lua-RedisClient.hgetall" title="Link to this definition">¶</a></dt>
+<dd><p>Returns the table of all values in the hash stored at hash_key in Redis, if it exists (HGETALL command).</p>
+<dl class="field-list simple">
+<dt class="field-odd" id="lua-RedisClient.hgetall-parameters">Parameters<span class="colon">:</span><a class="headerlink" href="#lua-RedisClient.hgetall-parameters" title="Permalink to this headline">¶</a></dt>
+<dd class="field-odd"><p><strong>hash_key</strong> (<code class="xref lua lua-_auto docutils literal notranslate"><span class="pre">str</span></code>) – Key the hash is stored at.</p>
+</dd>
+<dt class="field-even" id="lua-RedisClient.hgetall-returns">Returns<span class="colon">:</span><a class="headerlink" href="#lua-RedisClient.hgetall-returns" title="Permalink to this headline">¶</a></dt>
+<dd class="field-even"><p>A Lua table representing all values of the hash.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="lua method objdesc">
+<dt class="sig sig-object highlight lua" id="lua-RedisClient.hexists">
+<span class="sig-name descname"><span class="pre">hexists</span></span><span class="p"><span class="pre">(</span></span><span class="n"><span class="pre">hash_key</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="n"><span class="pre">key</span></span><span class="p"><span class="pre">)</span></span><a class="headerlink" href="#lua-RedisClient.hexists" title="Link to this definition">¶</a></dt>
+<dd><p>Checks if the given field exists in hash stored at hash_key in Redis (HEXISTS command).</p>
+<dl class="field-list simple">
+<dt class="field-odd" id="lua-RedisClient.hexists-parameters">Parameters<span class="colon">:</span><a class="headerlink" href="#lua-RedisClient.hexists-parameters" title="Permalink to this headline">¶</a></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>hash_key</strong> (<code class="xref lua lua-_auto docutils literal notranslate"><span class="pre">str</span></code>) – Key the hash is stored at.</p></li>
+<li><p><strong>key</strong> (<code class="xref lua lua-_auto docutils literal notranslate"><span class="pre">str</span></code>) – Field in hash to look up.</p></li>
+</ul>
+</dd>
+<dt class="field-even" id="lua-RedisClient.hexists-returns">Returns<span class="colon">:</span><a class="headerlink" href="#lua-RedisClient.hexists-returns" title="Permalink to this headline">¶</a></dt>
+<dd class="field-even"><p>true if the field exists, false otherwise.</p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="lua function objdesc">
+<dt class="sig sig-object highlight lua" id="lua-newRedisClient">
+<span class="sig-name descname"><span class="pre">newRedisClient</span></span><span class="p"><span class="pre">(</span></span><span class="n"><span class="pre">url</span></span><span class="p"><span class="pre">)</span></span><a class="headerlink" href="#lua-newRedisClient" title="Link to this definition">¶</a></dt>
+<dd><div class="admonition versionadded">
+<p class="admonition-title"><span class="versionmodified added">Added in version 2.2.0.</span></p>
+</div>
+<p>Creates a new Redis client, connecting to the instance at the provided url.</p>
+<dl class="field-list simple">
+<dt class="field-odd" id="lua-newRedisClient-parameters">Parameters<span class="colon">:</span><a class="headerlink" href="#lua-newRedisClient-parameters" title="Permalink to this headline">¶</a></dt>
+<dd class="field-odd"><p><strong>url</strong> (<code class="xref lua lua-_auto docutils literal notranslate"><span class="pre">string</span></code>) – URL to the Redis instance.</p>
+</dd>
+<dt class="field-even" id="lua-newRedisClient-returns">Returns<span class="colon">:</span><a class="headerlink" href="#lua-newRedisClient-returns" title="Permalink to this headline">¶</a></dt>
+<dd class="field-even"><p>The <a class="reference internal" href="#lua-RedisClient" title="RedisClient"><code class="xref lua lua-class docutils literal notranslate"><span class="pre">RedisClient</span></code></a> object</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="lua function objdesc">
+<dt class="sig sig-object highlight lua" id="lua-newRedisKVStore">
+<span class="sig-name descname"><span class="pre">newRedisKVStore</span></span><span class="p"><span class="pre">(</span></span><span class="desctype"><code class="xref lua lua-_auto docutils literal notranslate"><span class="pre">redis</span></code><span class="p"><span class="pre">[</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><code class="xref lua lua-_auto docutils literal notranslate"><span class="pre">options</span></code><span class="p"><span class="pre">]</span></span></span><span class="p"><span class="pre">)</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="desctype"><code class="xref lua lua-_auto docutils literal notranslate"><span class="pre">KeyValueStore</span></code></span><a class="headerlink" href="#lua-newRedisKVStore" title="Link to this definition">¶</a></dt>
+<dd><div class="admonition versionadded">
+<p class="admonition-title"><span class="versionmodified added">Added in version 2.2.0.</span></p>
+</div>
+<p>Return a new KeyValueStore object associated to the provided Redis client. The client can be created using <a class="reference internal" href="#lua-newRedisClient" title="newRedisClient"><code class="xref lua lua-func docutils literal notranslate"><span class="pre">newRedisClient()</span></code></a>.</p>
+<dl class="field-list simple">
+<dt class="field-odd" id="lua-newRedisKVStore-parameters">Parameters<span class="colon">:</span><a class="headerlink" href="#lua-newRedisKVStore-parameters" title="Permalink to this headline">¶</a></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>redis</strong> (<a class="reference internal" href="#lua-RedisClient" title="RedisClient"><code class="xref lua lua-_auto docutils literal notranslate"><span class="pre">RedisClient</span></code></a>) – The reference to an existing Redis client created with <a class="reference internal" href="#lua-newRedisClient" title="newRedisClient"><code class="xref lua lua-func docutils literal notranslate"><span class="pre">newRedisClient()</span></code></a>.</p></li>
+<li><p><strong>options</strong> (<code class="xref lua lua-_auto docutils literal notranslate"><span class="pre">table</span></code>) – A table with key: value pairs with options.</p></li>
+</ul>
+</dd>
+</dl>
+<p>Options:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">lookupAction</span></code>: str - Command to use when looking up keys in Redis. Check below for supported lookup actions.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">dataName</span></code>: str - Additional value with different behavior depending on the lookup action.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rawArgs</span></code>: str-or-list - List of strings used as a Redis command, using ‘{}’ as a placeholder for the key.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rawExistsArgs</span></code>: str-or-list - List of strings used as a Redis command, for checking if a key exists, using ‘{}’ as a placeholder for the key.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">copyCacheEnabled</span></code>: bool - Whether to use the copy cache. Copy cache preloads related data from Redis and uses cached data until TTL expires.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">copyCacheTtl</span></code>: int - TTL of the copy cache.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">copyCacheFilter</span></code>: GenericCache - Generic cache instance to use in place of copy cache, to support usage as a filter.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">resultCache</span></code>: GenericCache - Generic cache instance to use to store Redis results.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">negativeCache</span></code>: GenericCache - Generic cache instance to use to store keys that are known to not be present.</p></li>
+</ul>
+<p>Lookup actions:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">get</span></code>: str - The default lookup action. Uses Redis GET command to look up keys. <code class="docutils literal notranslate"><span class="pre">dataName</span></code> can be used to define a prefix to be added to all keys before looking up.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">hget</span></code>: str - Uses Redis HGET command to look up keys as fields of a hash. <code class="docutils literal notranslate"><span class="pre">dataName</span></code> is required for this action and defines the key hash is stored at.</p></li>
+</ul>
+</dd></dl>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  
+  
+  <div class="md-footer-meta md-typeset">
+    
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-footer-copyright__highlight">
+        &#169; Copyright Quad9.
+        
+    </div>
+  
+    Created using
+    <a href="https://www.sphinx-doc.org/" target="_blank" rel="noopener">Sphinx</a>
+    8.2.3.
+     and
+    <a href="https://github.com/jbms/sphinx-immaterial/" target="_blank" rel="noopener">Sphinx-Immaterial</a>
+  
+</div>
+      
+    </div>
+    
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    <script id="__config" type="application/json">{"base": ".", "features": ["content.code.copy", "content.tabs.link", "navigation.sections", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "search.highlight", "search.share", "search.suggest", "toc.follow", "toc.integrate"], "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}}</script>
+    
+      
+        <script src="_static/sphinx_immaterial_theme.32136f45f91ae6956.min.js?v=a7a9472a"></script>
+    
+  </body>
+</html>
